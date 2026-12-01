@@ -1,0 +1,1546 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>組合鍵練功房</title>
+<style>
+  :root {
+    --bg: #f2f4f8;
+    --card: #ffffff;
+    --border: #e1e5ee;
+    --ink: #1f2a44;
+    --muted: #6b7489;
+    --mint: #22a880;
+    --mint-dark: #157a5c;
+    --mint-bg: #e3f6ef;
+    --mint-key: #e2f4ec;
+    --blue: #3d7ff5;
+    --ok: #12a37a;
+    --ok-bg: #e6f7f1;
+    --bad: #d94848;
+    --bad-bg: #fdecec;
+    --gold: #d99a00;
+    --gold-bg: #fff4c2;
+    --line: #353a42;
+    --radius: 14px;
+    --shadow: 0 1px 2px rgba(20,30,60,.06), 0 4px 14px rgba(20,30,60,.06);
+    --kh: clamp(32px, 3.4vw, 58px);
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--bg); color: var(--ink);
+    font-family: "Microsoft JhengHei", "PingFang TC", "Noto Sans TC", "Helvetica Neue", Arial, sans-serif;
+  }
+  button, input, textarea { font-family: inherit; }
+  mark { background: #ffe066; color: inherit; border-radius: 3px; padding: 0 2px; }
+  .muted { color: var(--muted); }
+
+  /* ---------- 按鍵小圖示 ---------- */
+  kbd {
+    display: inline-flex; align-items: center; gap: 3px;
+    font-family: inherit; font-size: .92em; font-weight: 700; line-height: 1.3;
+    background: #fff; color: var(--ink);
+    border: 1.5px solid var(--line); border-bottom-width: 3px; border-radius: 7px;
+    padding: 1px 8px; white-space: nowrap; vertical-align: middle;
+  }
+  kbd svg { width: .9em; height: .9em; }
+  .combo { display: inline-flex; align-items: center; gap: 4px; flex-wrap: nowrap; vertical-align: middle; }
+  .combo .plus { color: var(--muted); font-weight: 700; }
+  .combo.big { gap: 10px; }
+  .combo.big kbd { font-size: 36px; padding: 6px 18px; border-radius: 12px; border-width: 2px; border-bottom-width: 6px; }
+  .combo.big .plus { font-size: 31.2px; }
+
+  /* ---------- 頂部 ---------- */
+  header {
+    min-height: 64px; background: var(--card); border-bottom: 1px solid var(--border);
+    display: flex; align-items: center; gap: 16px; padding: 8px 24px; flex-wrap: wrap;
+  }
+  .brand { display: flex; align-items: center; gap: 12px; font-weight: 700; font-size: 31.2px; margin-right: auto; }
+  .brand i {
+    width: 46px; height: 46px; border-radius: 12px; background: var(--mint);
+    display: grid; place-items: center; color: #fff; font-style: normal; font-size: 28.8px;
+  }
+  .pill {
+    font-size: 19.2px; color: var(--muted); white-space: nowrap;
+    background: #fff7ef; border: 2px solid #ffd6b8; border-radius: 999px; padding: 5px 16px;
+  }
+  .pill b { color: #c25400; font-size: 24px; }
+  .pill.star { background: #fffbe6; border-color: #f3dc8a; }
+  .pill.star b { color: #b07a00; }
+  .icon-btn {
+    border: 1px solid var(--border); background: #fff; border-radius: 10px;
+    width: 40px; height: 40px; font-size: 21.6px; cursor: pointer;
+  }
+  #account { display: none; font-size: 15.6px; line-height: 1.4; text-align: right; color: var(--muted); }
+  #syncStatus.ok { color: var(--ok); }
+  #syncStatus.warn { color: #c77700; }
+  #syncStatus.bad { color: var(--bad); }
+
+  .wrap { max-width: 1600px; margin: 0 auto; padding: 16px 24px; }
+
+  /* ---------- 模式分頁 ---------- */
+  .tabs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+  .tab {
+    display: flex; align-items: center; gap: 12px; padding: 10px 14px; text-align: left;
+    border: 1px solid var(--border); background: #fff; border-radius: 12px; cursor: pointer; color: var(--ink);
+  }
+  .tab:hover { background: #f8fafc; }
+  .tab .n {
+    width: 34px; height: 34px; border-radius: 50%; background: #e7eaf1; color: var(--muted);
+    display: grid; place-items: center; font-weight: 700; flex: none;
+  }
+  .tab b { font-size: 21.6px; display: block; }
+  .tab small { color: var(--muted); font-size: 15.6px; }
+  .tab.on { border-color: var(--mint); box-shadow: 0 0 0 3px var(--mint-bg); }
+  .tab.on .n { background: var(--mint); color: #fff; }
+  /* 各模式的成績顯示在分頁標題右側 */
+  .tab-pill { margin-left: auto; font-size: 16.8px; padding: 4px 14px; flex: none; }
+  .tab .tab-pill b { display: inline; font-size: 22px; }
+  .tab-pill.done { background: #dff5ec; border-color: #8fd3b8; color: #157a5c; }
+  .tab-pill.done b { color: #157a5c; }
+  .tab small.best { display: block; color: #b07a00; }
+  .pill.total { font-size: 21.6px; padding: 6px 20px; }
+  .pill.total b { font-size: 30px; }
+
+  #focusTip {
+    margin-top: 12px; padding: 10px 16px; border-radius: 10px; font-size: 19.2px; font-weight: 700;
+    background: #fff4d6; border: 1px solid #f0d58a; color: #8a5a00; display: none; cursor: pointer;
+  }
+  #focusTip.show { display: block; animation: blink 1.4s infinite; }
+  @keyframes blink { 50% { opacity: .55; } }
+
+  .card { background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: var(--shadow); }
+  .mode { display: none; margin-top: 14px; }
+  .mode.on { display: block; }
+
+  .btn {
+    border: 1px solid var(--border); background: #fff; color: var(--ink);
+    padding: 9px 16px; border-radius: 10px; font-size: 18px; cursor: pointer;
+  }
+  .btn:hover { background: #f6f8fc; }
+  .btn.primary { background: var(--mint); border-color: var(--mint); color: #fff; font-weight: 700; }
+  .btn.primary:hover { filter: brightness(1.06); }
+  .btn.big { font-size: 26.4px; padding: 14px 40px; border-radius: 14px; box-shadow: 0 4px 0 var(--mint-dark); }
+  .btn.big:active { transform: translateY(2px); box-shadow: 0 2px 0 var(--mint-dark); }
+  .chip { background: var(--mint); color: #fff; font-size: 16.8px; padding: 3px 12px; border-radius: 999px; font-weight: 700; }
+
+  /* ---------- 星星 ---------- */
+  .stars { display: inline-flex; gap: 1px; font-size: 18px; letter-spacing: 0; }
+  .stars span { color: #d5d9e2; }
+  .stars span.on { color: #f2b400; }
+
+  /* ---------- 認識模式 ---------- */
+  .learn-layout { display: grid; grid-template-columns: 340px 1fr; gap: 16px; }
+  .sc-list { padding: 10px; display: flex; flex-direction: column; gap: 4px; align-self: start; }
+  .sc-list { gap: 2px; }
+  .sc-item {
+    display: grid; grid-template-columns: 24px 1fr auto auto; align-items: center; gap: 0 8px;
+    border: 1px solid transparent; background: none; border-radius: 10px; padding: 5px 10px;
+    cursor: pointer; text-align: left; color: var(--ink);
+  }
+  .sc-item { border-width: 2px; min-height: 46px; }
+  .sc-item:hover { background: #f4f6fa; }
+  /* 完成：薄荷綠＋✓　／　目前要做的：黃色（和鍵盤亮起的鍵同色），寫在後面所以優先 */
+  .sc-item.done { background: #dff5ec; border-color: #8fd3b8; }
+  .sc-item.done .nm { color: #157a5c; }
+  .sc-item.on { background: #fff1b8; border-color: #e0a100; box-shadow: 0 0 0 3px rgba(224,161,0,.2); }
+  .sc-item.on .nm { color: var(--ink); }
+  .sc-item .mark { font-size: 15.6px; font-weight: 700; color: var(--ok); white-space: nowrap; }
+  /* 練習模式的得分標記：拿到 2 分是綠色「+2 分」，這一輪按錯過、還沒拿到分是紅色「0 分」 */
+  .sc-item .pt { font-size: 14.4px; font-weight: 700; border-radius: 999px; padding: 1px 8px; white-space: nowrap; }
+  .sc-item .pt.ok { background: var(--ok); color: #fff; }
+  .sc-item .pt.no { background: var(--bad); color: #fff; }
+  .ask-combo { display: inline-block; font-size: 20.4px; color: var(--muted); border: 2px dashed #c9d2e3; border-radius: 10px; padding: 8px 14px; }
+  .sc-item .ic { font-size: 21.6px; }
+  .sc-item .nm { font-weight: 700; font-size: 18px; display: flex; align-items: center; flex-wrap: wrap; gap: 2px 10px; }
+  .sc-item .nm .cb { font-weight: 400; font-size: 14.4px; }
+  .sc-item .cb kbd { font-size: 13.2px; padding: 0 5px; border-bottom-width: 2px; }
+  .learn-detail { padding: 20px 24px; }
+  .ld-top { display: flex; align-items: center; gap: 18px; flex-wrap: wrap; }
+  .ld-top .mn-box { margin-left: auto; flex: 1; min-width: 260px; max-width: 480px; }
+  .ld-icon { font-size: 62.4px; }
+  .ld-mode { font-size: 15.6px; color: var(--muted); margin-bottom: 2px; }
+  .ld-name { font-size: 36px; font-weight: 700; margin-bottom: 6px; }
+  #ldKbSlot .plate { margin-top: 16px; }
+  .ld-fb { margin-top: 14px; min-height: 50px; border-radius: 12px; padding: 12px 16px; font-size: 20.4px; line-height: 1.6; background: #f6f8fb; }
+  .ld-fb:empty { background: none; }   /* 沒有訊息時不顯示底色，但保留高度，畫面不會跳動 */
+  .ld-fb.ok { background: var(--ok-bg); color: #0c6b50; }
+  .ld-fb.bad { background: var(--bad-bg); color: #9b2c2c; }
+  .ld-fb.hint { background: #fff8e6; color: #6b5a2a; }
+  .ld-stars { margin-left: auto; text-align: right; font-size: 15.6px; color: var(--muted); }
+  .ld-stars .stars { font-size: 28.8px; }
+  .ld-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 16px; }
+  .mn-box { background: #fffbe9; border: 2px solid #f3dc8a; border-radius: 12px; padding: 12px 16px; }
+  .mn-label, .story-label { font-size: 15.6px; font-weight: 700; color: #a37400; letter-spacing: 1px; }
+  .story-label { color: var(--mint-dark); }
+  .mn { font-size: 31.2px; font-weight: 700; margin: 6px 0; color: #8a5a00; }
+  .mn-text { font-size: 18px; line-height: 1.6; color: #6b5a2a; }
+  .story { background: var(--mint-bg); border: 2px solid #b4e3d2; border-radius: 12px; padding: 12px 16px; display: flex; flex-direction: column; }
+  .story-stage { flex: 1; min-height: 92px; display: grid; place-items: center; text-align: center; font-size: 24px; line-height: 1.6; }
+  .story-stage .frame { animation: fadein .35s; }
+  .story-stage del { color: var(--bad); }
+  @keyframes fadein { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+  .story-dots { display: flex; gap: 6px; justify-content: center; }
+  .story-dots span { width: 8px; height: 8px; border-radius: 50%; background: #b4e3d2; }
+  .story-dots span.on { background: var(--mint); }
+  .ld-use { font-size: 19.2px; line-height: 1.7; margin: 14px 0 8px; }
+  .ld-steps { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; font-size: 19.2px; }
+  .ld-steps .st { background: #f4f6fa; border-radius: 8px; padding: 6px 12px; }
+  .ld-steps .arrow { color: var(--muted); }
+  .note { margin-top: 10px; font-size: 16.8px; color: #8a5a00; background: #fff8e6; border: 1px solid #f3e0a8; border-radius: 8px; padding: 8px 12px; }
+  .try {
+    margin-top: 14px; display: flex; align-items: center; gap: 14px; flex-wrap: wrap;
+    border: 2px dashed #c9d2e3; border-radius: 12px; padding: 12px 16px; font-size: 20.4px;
+  }
+  .try.ok { border-color: var(--ok); background: var(--ok-bg); }
+  .try .dots { display: flex; gap: 6px; }
+  .try .dots span { width: 18px; height: 18px; border-radius: 50%; border: 2px solid #c9d2e3; }
+  .try .dots span.on { background: var(--ok); border-color: var(--ok); }
+  .try .fb { flex: 1; min-width: 200px; }
+  .ld-nav { display: flex; justify-content: space-between; margin-top: 14px; }
+
+  /* ---------- 題目（練習／挑戰） ---------- */
+  .qcard { padding: 20px 24px; min-height: 360px; display: flex; flex-direction: column; }
+  .q-meta { display: flex; align-items: center; gap: 12px; color: var(--muted); font-size: 18px; flex-wrap: wrap; }
+  .pdots { display: flex; gap: 5px; margin-left: auto; }
+  .pdots span { width: 14px; height: 14px; border-radius: 50%; background: #e7eaf1; }
+  .pdots span.ok { background: var(--ok); }
+  .pdots span.bad { background: var(--bad); }
+  .pdots span.cur { box-shadow: 0 0 0 3px #cfe0ff; background: var(--blue); }
+  .q-body { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; padding: 16px 0; text-align: center; }
+  .ask { font-size: 21.6px; color: var(--muted); }
+  .big-func { font-size: 55.2px; font-weight: 700; }
+  .q-note { font-size: 16.8px; color: #8a5a00; background: #fff8e6; border: 1px solid #f3e0a8; border-radius: 8px; padding: 6px 12px; max-width: 640px; }
+  .opts { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; width: 100%; max-width: 720px; }
+  .opt {
+    display: flex; align-items: center; gap: 12px; justify-content: flex-start;
+    border: 2px solid var(--border); background: #fff; border-radius: 12px; padding: 12px 16px;
+    font-size: 24px; cursor: pointer; text-align: left; color: var(--ink); min-height: 62px;
+  }
+  .opt:hover { border-color: #b9c4d8; background: #f8fafc; }
+  .opt .no { width: 28px; height: 28px; border-radius: 50%; background: #e7eaf1; display: grid; place-items: center; font-size: 18px; font-weight: 700; flex: none; color: var(--muted); }
+  .opt.right { border-color: var(--ok); background: var(--ok-bg); }
+  .opt.wrong { border-color: var(--bad); background: var(--bad-bg); }
+  .opt:disabled { cursor: default; }
+  .feedback { min-height: 56px; border-radius: 12px; padding: 12px 16px; font-size: 20.4px; line-height: 1.7; background: #f6f8fb; }
+  .feedback.ok { background: var(--ok-bg); color: #0c6b50; }
+  .feedback.bad { background: var(--bad-bg); color: #9b2c2c; }
+  .feedback.hint { background: #fff8e6; color: #6b5a2a; }
+  .feedback:empty { background: none; }
+  #chFb { text-align: center; font-size: 25.5px; }   /* 挑戰的提示語：置中、放大 25%（20.4px → 25.5px） */
+  .q-actions { display: flex; gap: 10px; justify-content: center; margin-top: 12px; min-height: 40px; }
+  .summary { text-align: center; }
+  .summary h2 { font-size: 33.6px; margin: 6px 0; color: var(--ok); }
+  .summary .big { font-size: 55.2px; font-weight: 700; color: #c25400; }
+  table.res { margin: 16px auto; border-collapse: collapse; font-size: 18px; min-width: 60%; }
+  table.res th, table.res td { border-bottom: 1px solid var(--border); padding: 7px 12px; text-align: left; }
+  table.res th { color: var(--muted); }
+  table.res td.bad { color: var(--bad); font-weight: 700; }
+
+  /* ---------- 挑戰 ---------- */
+  .ch-ready { text-align: center; margin: auto; max-width: 640px; }
+  .ch-title { font-size: 45.6px; font-weight: 700; }
+  .ch-ready p { font-size: 20.4px; line-height: 1.8; color: var(--muted); }
+  .ch-best { font-size: 24px; margin: 16px 0 22px; }
+  .ch-best b { font-size: 36px; color: #c25400; }
+  .ch-hud { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; position: relative; }
+  .ch-time { font-size: 26.4px; font-weight: 700; min-width: 90px; }
+  .ch-bar { flex: 1; min-width: 200px; height: 14px; background: #e7eaf1; border-radius: 7px; overflow: hidden; }
+  .ch-bar span { display: block; height: 100%; background: var(--mint); width: 100%; }
+  .ch-bar.low span { background: var(--bad); }
+  .ch-score { font-size: 24px; }
+  .ch-score b { font-size: 36px; color: #c25400; }
+  .ch-streak { font-size: 19.2px; font-weight: 700; color: #b07a00; min-width: 100px; }
+  .gain { position: absolute; right: 120px; top: -6px; font-size: 31.2px; font-weight: 700; color: var(--ok); animation: rise .9s forwards; pointer-events: none; }
+  @keyframes rise { to { transform: translateY(-36px); opacity: 0; } }
+  .countdown { margin: auto; font-size: 144px; font-weight: 700; color: var(--mint); animation: pop .6s; }
+  @keyframes pop { 0% { transform: scale(.6); opacity: .2; } 60% { transform: scale(1.1); } 100% { transform: none; } }
+  .record { display: inline-block; background: #fff4c2; color: #8a5a00; font-weight: 700; padding: 6px 16px; border-radius: 999px; font-size: 21.6px; animation: pop .6s; }
+
+  /* ---------- 情境任務 ---------- */
+  .sc-layout { display: grid; grid-template-columns: 290px 1fr; gap: 16px; }
+  .task-list { padding: 10px; display: flex; flex-direction: column; gap: 4px; align-self: start; }
+  .task-item {
+    display: flex; align-items: center; gap: 10px; border: 2px solid transparent; background: none; min-height: 46px;
+    border-radius: 10px; padding: 7px 10px; cursor: pointer; text-align: left; font-size: 18px; font-weight: 700; color: var(--ink);
+  }
+  .task-item:hover { background: #f4f6fa; }
+  /* 和「認識」清單一樣：完成＝薄荷綠＋✓ 完成，目前的任務＝黃色（寫在後面所以優先） */
+  .task-item.done { background: #dff5ec; border-color: #8fd3b8; color: #157a5c; }
+  .task-item.on { background: #fff1b8; border-color: #e0a100; box-shadow: 0 0 0 3px rgba(224,161,0,.2); color: var(--ink); }
+  .task-item .mark { margin-left: auto; font-size: 15.6px; color: var(--ok); white-space: nowrap; }
+  .task-item .tn { width: 26px; height: 26px; border-radius: 50%; background: #e7eaf1; color: var(--muted); display: grid; place-items: center; font-size: 15.6px; font-weight: 700; flex: none; }
+  .task-item.done .tn { background: var(--ok); color: #fff; }
+  .task-card { padding: 20px 24px; }
+  .task-head { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+  .task-head h2 { margin: 0; font-size: 31.2px; }
+  .task-tags { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
+  .tag { font-size: 15.6px; background: #f4f6fa; border-radius: 999px; padding: 3px 10px; display: inline-flex; align-items: center; gap: 6px; }
+  .tag kbd { font-size: 13.2px; padding: 0 5px; border-bottom-width: 2px; }
+  .task-intro { font-size: 19.2px; line-height: 1.5; margin: 0; color: var(--ink); }
+  .task-tags + .task-steps { margin-top: 14px; }
+  .task-steps { margin: 0 0 14px; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 6px; }
+  .task-steps li { display: flex; gap: 10px; align-items: center; font-size: 19.2px; padding: 8px 12px; background: #f6f8fb; border-radius: 10px; line-height: 1.6; }
+  .task-steps li .ck { width: 26px; height: 26px; border-radius: 50%; border: 2px solid #c9d2e3; display: grid; place-items: center; flex: none; font-weight: 700; color: var(--muted); font-size: 15.6px; }
+  .task-steps li.done { background: var(--ok-bg); }
+  .task-steps li.done .ck { background: var(--ok); border-color: var(--ok); color: #fff; }
+  .task-steps li.cur { box-shadow: inset 3px 0 0 var(--gold); background: #fffbe9; }
+  .task-ws { display: flex; flex-direction: column; gap: 8px; }
+  .ws-label { font-size: 15.6px; font-weight: 700; color: var(--muted); }
+  .ta {
+    width: 100%; font-size: 22.8px; line-height: 1.6; padding: 10px 14px; border: 2px solid #c9d2e3;
+    border-radius: 10px; resize: vertical; background: #fff; color: var(--ink);
+  }
+  .ta:focus { outline: none; border-color: var(--blue); box-shadow: 0 0 0 3px #d8e5ff; }
+  .ta[readonly] { background: #f8faff; }
+  .task-msg { margin-top: 12px; min-height: 24px; font-size: 19.2px; line-height: 1.6; border-radius: 10px; }
+  .task-msg.warn { background: #fff8e6; color: #8a5a00; padding: 8px 12px; }
+  .task-msg.info { background: #eef4ff; color: #2a4f9e; padding: 8px 12px; }
+  .task-msg.ok { background: var(--ok-bg); color: #0c6b50; padding: 10px 14px; font-weight: 700; font-size: 21.6px; }
+  .task-actions { display: flex; justify-content: space-between; margin-top: 14px; }
+  .chars { display: flex; gap: 4px; flex-wrap: wrap; min-height: 46px; }
+  .chars span { display: flex; flex-direction: column; align-items: center; border: 1px solid var(--border); border-radius: 6px; padding: 2px 6px; font-size: 24px; }
+  .chars span small { font-size: 13.2px; color: var(--muted); }
+  .chars span.full { background: #fff1e6; border-color: #ffc89e; }
+  .findbar { display: flex; align-items: center; gap: 8px; background: #eef4ff; border: 2px solid var(--blue); border-radius: 10px; padding: 6px 10px; }
+  .findbar input { font-size: 20.4px; padding: 5px 10px; border: 1px solid #b9c9ec; border-radius: 8px; width: 200px; }
+  .findbar .cnt { font-size: 18px; color: #2a4f9e; min-width: 90px; }
+  .article { position: relative; font-size: 20.4px; line-height: 1.9; max-height: 150px; overflow: auto; border: 1px solid var(--border); border-radius: 10px; padding: 10px 14px; background: #fcfcfd; }
+  .article mark.cur { background: #ff9f43; }
+  /* 截圖目標卡片：用單一底色＋粗外框，程式才能比對貼上的圖是不是這張卡片 */
+  .snap-target {
+    align-self: center; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+    width: 300px; height: 200px; background: #ffe680; border: 8px solid #2f6fe4; border-radius: 6px;
+    font-size: 52.8px; user-select: none;
+  }
+  .snap-target b { font-size: 28.8px; }
+  .snap-target small { font-size: 16.8px; color: #6b5a2a; }
+  .paste-zone {
+    min-height: 120px; border: 3px dashed #c9d2e3; border-radius: 12px; display: grid; place-items: center;
+    color: var(--muted); font-size: 20.4px; text-align: center; padding: 10px; cursor: pointer; background: #fbfcfe;
+  }
+  .paste-zone:focus { outline: none; border-color: var(--blue); background: #eef4ff; }
+  .paste-zone img { max-width: 100%; max-height: 220px; border-radius: 8px; box-shadow: var(--shadow); display: block; }
+  .snap-img { position: relative; display: inline-block; }
+  .snap-img .del {
+    position: absolute; top: -12px; right: -12px; width: 32px; height: 32px; padding: 0;
+    border: 2px solid #fff; border-radius: 50%; background: #5c6478; color: #fff;
+    font-size: 16px; line-height: 1; cursor: pointer; display: none; place-items: center;
+    box-shadow: 0 1px 4px rgba(0,0,0,.3);
+  }
+  .snap-img:hover .del, .snap-img .del:focus-visible { display: grid; }
+  .snap-img .del:hover { background: var(--bad); }
+  @media (hover: none) { .snap-img .del { display: grid; } }
+  .wins { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; }
+  .wins div { border: 2px solid #c9d2e3; border-radius: 10px; padding: 14px 18px; font-size: 21.6px; background: #fff; }
+  .wins div.me { border-color: var(--mint); background: var(--mint-bg); font-weight: 700; }
+
+  /* ---------- 畫面鍵盤 ---------- */
+  #kbWrap { margin-top: 14px; padding: 12px 18px 18px; }
+  .kb-head { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; min-height: 38px; }
+  .kb-head .t { font-weight: 700; }
+  .kb-head .sub { font-size: 15.6px; color: var(--muted); }
+  #kbRead { margin-left: auto; font-size: 18px; display: flex; align-items: center; gap: 8px; }
+  #kbRead .read-name { color: var(--mint-dark); font-weight: 700; }
+  #kbWrap.collapsed .plate { display: none; }
+  .plate {
+    margin: 10px auto 0; max-width: 1340px; background: #f3f4f3; border: 1px solid #dcdfe3;
+    border-radius: 34px; padding: 22px 26px 24px; position: relative;
+    box-shadow: inset 0 2px 0 #fff, 0 6px 18px rgba(20,30,60,.08);
+  }
+  .plate::before { content: ""; position: absolute; top: 10px; right: 46px; width: 10px; height: 3px; border-radius: 2px; background: #cfd3d8; }
+  .kb-row { display: grid; grid-template-columns: repeat(240, 1fr); }
+  .kcell { padding: 3px; height: calc(var(--kh) + 6px); }
+  .kb-row.fnrow .kcell { height: calc(var(--kh) * .8 + 6px); }
+  .kstack { display: flex; flex-direction: column; }
+  .kstack .cap { height: 50%; }
+  .kstack .cap:first-child { border-bottom-left-radius: 4px; border-bottom-right-radius: 4px; }
+  .kstack .cap:last-child { border-top-left-radius: 4px; border-top-right-radius: 4px; }
+  .cap {
+    position: relative; height: 100%; background: #fff; color: #4a4f57;
+    border: 1.5px solid var(--line); border-radius: 10px; box-shadow: 0 2.5px 0 var(--line);
+    display: flex; align-items: center; justify-content: center; user-select: none; cursor: pointer;
+    transition: background .08s, transform .08s;
+  }
+  /* Esc、Enter、空白鍵原本是薄荷綠，改成和其他鍵一樣的白底 */
+  .cap.dim { cursor: default; }
+  .cap .ch { font-size: calc(var(--kh) * 0.50); }
+  .cap .wd { position: absolute; left: 8px; bottom: 4px; font-size: calc(var(--kh) * 0.32); white-space: nowrap; }
+  .cap.right .wd { left: auto; right: 8px; }
+  .cap.center .wd { position: static; }
+  .cap .sh { position: absolute; left: 9px; top: 2px; font-size: calc(var(--kh) * 0.32); }
+  .cap .sh + .ch { margin-left: 8px; margin-top: 6px; font-size: calc(var(--kh) * 0.43); }
+  .cap svg { width: calc(var(--kh) * .4); height: calc(var(--kh) * .4); color: #555; }
+  .kstack .cap .wd { position: static; font-size: calc(var(--kh) * 0.29); }
+  .cap.down { background: #cfe0ff; transform: translateY(2px); box-shadow: 0 .5px 0 var(--line); }
+  .cap.latched { background: #dbe7ff; border-color: var(--blue); box-shadow: 0 2.5px 0 var(--blue); }
+  .cap.target { background: var(--gold-bg); border-color: var(--gold); box-shadow: 0 2.5px 0 var(--gold); animation: glow 1.2s infinite; }
+  @keyframes glow { 50% { box-shadow: 0 2.5px 0 var(--gold), 0 0 0 5px rgba(217,154,0,.25); } }
+  .cap.flash-ok { background: #c9f2df !important; border-color: var(--ok) !important; }
+  .cap.flash-bad { background: #fdd !important; border-color: var(--bad) !important; }
+  .badge {
+    position: absolute; top: -10px; right: -8px; width: 22px; height: 22px; border-radius: 50%;
+    background: var(--gold); color: #fff; font-size: 15.6px; font-weight: 700; display: grid; place-items: center; z-index: 2;
+    box-shadow: 0 1px 3px rgba(0,0,0,.25);
+  }
+
+  /* ---------- 提示訊息 ---------- */
+  #toasts { position: fixed; top: 76px; right: 20px; display: flex; flex-direction: column; gap: 8px; z-index: 100; pointer-events: none; }
+  .toast { background: var(--ink); color: #fff; padding: 10px 16px; border-radius: 10px; font-size: 18px; box-shadow: 0 6px 18px rgba(0,0,0,.2); animation: fadein .3s; transition: opacity .4s; max-width: 360px; }
+  .toast.star { background: #8a5a00; }
+  .toast.out { opacity: 0; }
+
+  @media (max-width: 1000px) {
+    .learn-layout, .sc-layout { grid-template-columns: 1fr; }
+    .sc-list, .task-list { flex-direction: row; flex-wrap: wrap; }
+    .ld-grid { grid-template-columns: 1fr; }
+    .tabs { grid-template-columns: 1fr 1fr; }
+  }
+  @media (max-width: 640px) {
+    .wrap { padding: 12px; }
+    .opts { grid-template-columns: 1fr; }
+    .plate { padding: 12px; border-radius: 18px; }
+    .cap .wd, .cap .sh { font-size: 9.6px; left: 3px; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <div class="brand"><i>⌨</i>組合鍵練功房</div>
+  <div class="pill total" title="學習單總分：第 1 關 22＋第 2 關 22＋第 3 關 35＋第 4 關 21">📝 總分 <b id="totalScore">0</b> / 100</div>
+  <button class="icon-btn" id="soundBtn" title="音效開／關">🔊</button>
+  <div id="account"><div id="accountEmail"></div><div id="syncStatus"></div></div>
+</header>
+
+<div class="wrap">
+  <nav class="tabs" id="tabs">
+    <button class="tab" data-mode="learn"><span class="n">1</span><span><b>認識</b><small>看口訣、學按法</small></span><span class="pill star tab-pill" id="pillLearn"></span></button>
+    <button class="tab" data-mode="practice"><span class="n">2</span><span><b>練習</b><small>不看提示、按按看</small></span><span class="pill star tab-pill" id="pillDrill"></span></button>
+    <button class="tab" data-mode="scenario"><span class="n">3</span><span><b>情境任務</b><small>真的用一次</small></span><span class="pill star tab-pill" id="pillTask"></span></button>
+    <button class="tab" data-mode="challenge"><span class="n">4</span><span><b>挑戰</b><small>11 題計時賽</small><small class="best">最佳 <span id="bestTop"></span></small></span><span class="pill star tab-pill" id="pillCh"></span></button>
+  </nav>
+  <div id="focusTip">👆 請先用滑鼠點一下這個畫面，鍵盤按鍵才會被偵測到</div>
+
+  <!-- ===== 1 認識 ===== -->
+  <section class="mode" id="m-learn">
+    <div class="learn-layout">
+      <aside class="card sc-list" id="scList"></aside>
+      <div class="card learn-detail">
+        <div class="ld-top">
+          <div class="ld-icon" id="ldIcon"></div>
+          <div class="ld-head"><div class="ld-mode" id="ldMode"></div><div class="ld-name" id="ldName"></div><div id="ldCombo"></div></div>
+          <div class="mn-box"><div class="mn-label">口訣</div><div class="mn" id="ldMn"></div><div class="mn-text" id="ldMnText"></div></div>
+        </div>
+        <div id="ldKbSlot"></div>
+        <div class="ld-fb" id="ldFb"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== 3 情境任務 ===== -->
+  <section class="mode" id="m-scenario">
+    <div class="sc-layout">
+      <aside class="card task-list" id="taskList"></aside>
+      <div class="card task-card">
+        <div class="task-head"><span class="chip" id="tNum"></span><h2 id="tTitle"></h2><p class="task-intro" id="tIntro"></p></div>
+        <div class="task-tags" id="tTags"></div>
+        <ol class="task-steps" id="tSteps"></ol>
+        <div class="task-ws" id="tWs"></div>
+        <div class="task-msg" id="tMsg"></div>
+        <div class="task-actions"><button class="btn" id="tReset">↺ 重來</button><button class="btn primary" id="tNext">下一個任務 ▶</button></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== 4 挑戰 ===== -->
+  <section class="mode" id="m-challenge">
+    <div class="card qcard" id="cCard"></div>
+  </section>
+
+  <!-- ===== 畫面鍵盤 ===== -->
+  <section class="card" id="kbWrap">
+    <div class="kb-head">
+      <span class="t">⌨️ 畫面鍵盤</span>
+      <span class="sub" id="kbSub"></span>
+      <span id="kbRead"></span>
+      <button class="btn" id="kbToggle">隱藏鍵盤</button>
+    </div>
+    <div class="plate" id="kb"></div>
+  </section>
+</div>
+<div id="toasts"></div>
+
+<script>
+/* ================= 組合鍵資料 ================= */
+const SC = [
+  { id: "undo", mods: ["Ctrl"], key: "KeyZ", name: "復原", icon: "↩️",
+    mn: "Ｚ字折返", mnText: "Z 的筆畫一路折回去，就像「回到上一步」。",
+    use: "打錯字、刪錯東西、拖錯位置時，回到上一步。可以連按好幾次，一步一步往回。",
+    story: ["📝 我最喜歡<mark>貓咪</mark>", "📝 我最喜歡<del>貓咪</del><br>😱 不小心刪掉了！", "⌨️ {K}", "📝 我最喜歡貓咪<br>✅ 回來了！"] },
+  { id: "cut", mods: ["Ctrl"], key: "KeyX", name: "剪下", icon: "✂️",
+    mn: "剪刀喀擦", mnText: "X 長得像一把張開的剪刀，喀擦一聲把東西剪走。",
+    use: "把選取的文字或檔案「拿走」，放進剪貼簿，等一下再貼到別的地方。原來位置的東西會消失。",
+    story: ["📝 早餐　<mark>晚餐</mark>　午餐", "⌨️ {K}<br>✂️ 喀擦！", "📝 早餐　＿＿　午餐<br>📋 剪貼簿：晚餐", "👉 再用 Ctrl + V<br>貼到想要的地方"] },
+  { id: "copy", mods: ["Ctrl"], key: "KeyC", name: "複製", icon: "📄",
+    mn: "Copy 卡皮", mnText: "C 就是 Copy 的第一個字母，「卡皮」一份。",
+    use: "把選取的內容複製一份到剪貼簿，原來的還在。",
+    story: ["📄 <mark>我的報告標題</mark>", "⌨️ {K}", "📄 我的報告標題<br>📋 剪貼簿：我的報告標題", "✅ 原來的還在，<br>剪貼簿多了一份"] },
+  { id: "paste", mods: ["Ctrl"], key: "KeyV", name: "貼上", icon: "📋",
+    mn: "漏斗倒進來", mnText: "V 像一個漏斗，把剪貼簿的內容倒進來。",
+    use: "把剪貼簿裡的內容放到游標的位置。剪下或複製之後，都要用它來貼上。",
+    story: ["📋 剪貼簿：我的報告標題", "📄 游標在這裡 ▏", "⌨️ {K}　⏬", "📄 我的報告標題 ✅"] },
+  { id: "all", mods: ["Ctrl"], key: "KeyA", name: "全選", icon: "🔲",
+    mn: "All 全部", mnText: "A 就是 All，全部都選起來。",
+    use: "一次選取整份文件、整個輸入框或資料夾裡的全部東西。常常接著按 Ctrl + C 或 Delete。",
+    story: ["📄 第一行<br>第二行<br>第三行", "⌨️ {K}", "📄 <mark>第一行<br>第二行<br>第三行</mark>", "✅ 全部選起來了"] },
+  { id: "shot", mods: ["Win", "Shift"], key: "KeyS", name: "截圖", icon: "📸",
+    mn: "我 Win 想要 Shift 閃電截圖 S", mnText: "照口訣的順序：按住 Win、按住 Shift，再按 S。",
+    use: "開啟剪取工具，用滑鼠框選要截的範圍，圖片會放進剪貼簿，再用 Ctrl + V 貼到 Word、簡報或聊天室。",
+    note: "按下去會出現截圖畫面（畫面變暗），按 Esc 就能取消回來。",
+    story: ["🖥️ 想把畫面的一部分存下來", "⌨️ {K}　⚡", "🖱️ 拖曳滑鼠框選範圍 ⬚", "📋 圖片進了剪貼簿<br>→ Ctrl + V 貼上 ✅"] },
+  { id: "ime", mods: [], key: "Shift", name: "中英切換", icon: "🔤",
+    mn: "一按 Shift，中英換檔", mnText: "Shift 像「換檔」：用注音輸入法時，單按一下就在中文和英文之間換檔。",
+    use: "使用注音輸入法時，按一下 Shift（不要同時按其他鍵）就能在「中文」和「英文」之間切換，螢幕右下角的「中／英」會跟著變。",
+    story: ["⌨️ 注音輸入：你好", "⌨️ 按一下 {K}<br>中 → 英", "⌨️ 你好hello", "👉 再按一下 Shift<br>又回到中文"] },
+  { id: "width", mods: ["Shift"], key: "Space", name: "全形／半形", icon: "↔️",
+    mn: "Shift＋空白，字變胖瘦", mnText: "按 Shift + 空白鍵，字會變胖（全形）或變瘦（半形）。",
+    use: "切換全形（ＡＢＣ，比較寬）和半形（ABC）。輸入帳號、密碼、網址、Email 一定要用半形！",
+    story: ["半形：ABC123（瘦）", "⌨️ {K}", "全形：ＡＢＣ１２３（胖）", "⚠️ 帳號、網址要用半形！"] },
+  { id: "save", mods: ["Ctrl"], key: "KeyS", name: "儲存", icon: "💾",
+    mn: "S = Save 存檔", mnText: "S 就是 Save，寫一段就存一次。",
+    use: "寫作業、做簡報時隨時存檔，避免當機或停電讓心血不見。",
+    story: ["📝 作業寫了一大半……", "⌨️ {K}", "💾 已儲存", "😌 當機也不怕 ✅"] },
+  { id: "find", mods: ["Ctrl"], key: "KeyF", name: "搜尋", icon: "🔍",
+    mn: "F = Find 找", mnText: "F 就是 Find，在網頁或文件裡找字。",
+    use: "在網頁或文件裡找出某個詞在哪裡，直接跳到它的位置，不用一行一行看。",
+    story: ["📰 一大篇文章……", "⌨️ {K}　🔍", "🔍 輸入：恐龍<br>→ 找到 5 個", "✅ 直接跳到那個位置"] },
+  { id: "alttab", mods: ["Alt"], key: "Tab", name: "切換視窗", icon: "🪟",
+    mn: "Alt 按住，Tab 跳台", mnText: "按住 Alt 不放，按一下 Tab 就「跳台」到下一個視窗。",
+    use: "在開著的視窗之間快速切換。按住 Alt 不放，多按幾次 Tab 可以選擇其他視窗，放開 Alt 就切過去。",
+    note: "按下去會真的切到別的視窗，再按一次 Alt + Tab 切回來，就會看到結果。",
+    story: ["🪟 Word　🌐 瀏覽器　🎨 小畫家", "⌨️ 按住 Alt，按一下 Tab", "🪟 [ 🌐 瀏覽器 ] 被選中", "👉 放開 Alt，<br>就切過去了 ✅"] },
+];
+
+const MOD_ORDER = ["Ctrl", "Alt", "Shift", "Win"];      // 比對用
+const MOD_SHOW = ["Ctrl", "Win", "Alt", "Shift"];       // 顯示用
+const MOD_OF = { ControlLeft: "Ctrl", ControlRight: "Ctrl", AltLeft: "Alt", AltRight: "Alt",
+  ShiftLeft: "Shift", ShiftRight: "Shift", MetaLeft: "Win", MetaRight: "Win", OSLeft: "Win", OSRight: "Win" };
+const MOD_CODE = { Ctrl: "ControlLeft", Alt: "AltLeft", Shift: "ShiftLeft", Win: "MetaLeft" };
+const sigOf = (mods, key) => [...MOD_ORDER.filter((m) => mods.includes(m)), key].join("+");
+const SC_BY = {}, SC_BY_SIG = {};
+SC.forEach((s) => { s.sig = sigOf(s.mods, s.key); SC_BY[s.id] = s; SC_BY_SIG[s.sig] = s; });
+
+
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const shuffle = (a) => { a = [...a]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+
+const WIN_SVG = '<svg viewBox="0 0 16 16"><rect x="1" y="1" width="6.3" height="6.3" fill="currentColor"/><rect x="8.7" y="1" width="6.3" height="6.3" fill="currentColor"/><rect x="1" y="8.7" width="6.3" height="6.3" fill="currentColor"/><rect x="8.7" y="8.7" width="6.3" height="6.3" fill="currentColor"/></svg>';
+const KEY_NAMES = { Space: "空白鍵", Tab: "Tab", Enter: "Enter", Escape: "Esc", Backspace: "Backspace", Delete: "Delete",
+  Insert: "Insert", Home: "Home", End: "End", PageUp: "PgUp", PageDown: "PgDn", CapsLock: "Caps Lock",
+  Backquote: "`", Minus: "-", Equal: "=", BracketLeft: "[", BracketRight: "]", Backslash: "\\", Semicolon: ";",
+  Quote: "'", Comma: ",", Period: ".", Slash: "/", ArrowUp: "↑", ArrowDown: "↓", ArrowLeft: "←", ArrowRight: "→",
+  PrintScreen: "Prt Sc", ContextMenu: "選單", Shift: "Shift" };
+function keyLabel(code) {
+  if (/^Key[A-Z]$/.test(code)) return code.slice(3);
+  if (/^Digit\d$/.test(code)) return code.slice(5);
+  if (/^Numpad\d$/.test(code)) return code.slice(6);
+  return KEY_NAMES[code] || code;
+}
+function capLabel(k) {
+  if (k === "Win") return WIN_SVG + " Win";
+  if (k === "Ctrl" || k === "Alt" || k === "Shift") return k;
+  return esc(keyLabel(k));
+}
+function comboHTML(mods, key, big) {
+  return `<span class="combo${big ? " big" : ""}">` +
+    [...mods, key].map((k) => `<kbd>${capLabel(k)}</kbd>`).join('<span class="plus">+</span>') + "</span>";
+}
+const scCombo = (s, big) => comboHTML(s.mods, s.key, big);
+const comboText = (s) => [...s.mods, keyLabel(s.key)].join(" + ");
+const fill = (t) => t.replace(/\{(\w+)\}/g, (m, id) => SC_BY[id] ? scCombo(SC_BY[id]) : m);
+
+/* ================= 畫面鍵盤 ================= */
+const K = (c, t, cols, o = {}) => ({ c, t, cols, ...o });
+const letters = (s) => s.split("").map((ch) => K("Key" + ch, ch, 16, { letter: 1 }));
+const KB_ROWS = [
+  [K("Escape", "Esc", 15, { word: 1, mint: 1 }),
+   ...Array.from({ length: 12 }, (_, i) => K("F" + (i + 1), "F" + (i + 1), 15, { word: 1 })),
+   K("PrintScreen", "Prt Sc", 15, { word: 1, center: 1 }), K("Insert", "Insert", 15, { word: 1, center: 1 }), K("Delete", "Delete", 15, { word: 1, center: 1 })],
+  [K("Backquote", "`", 16, { s: "~" }), ...["1!", "2@", "3#", "4$", "5%", "6^", "7&", "8*", "9(", "0)"].map((p) => K("Digit" + p[0], p[0], 16, { s: p[1] })),
+   K("Minus", "-", 16, { s: "_" }), K("Equal", "=", 16, { s: "+" }), K("Backspace", "Backspace", 32, { word: 1, right: 1 })],
+  [K("Tab", "Tab ⇥", 24, { word: 1 }), ...letters("QWERTYUIOP"), K("BracketLeft", "[", 16, { s: "{" }), K("BracketRight", "]", 16, { s: "}" }), K("Backslash", "\\", 24, { s: "|" })],
+  [K("CapsLock", "Caps Lock", 28, { word: 1 }), ...letters("ASDFGHJKL"), K("Semicolon", ";", 16, { s: ":" }), K("Quote", "'", 16, { s: '"' }), K("Enter", "Enter ↵", 36, { word: 1, right: 1, mint: 1 })],
+  [K("ShiftLeft", "Shift ⇧", 36, { word: 1 }), ...letters("ZXCVBNM"), K("Comma", ",", 16, { s: "<" }), K("Period", ".", 16, { s: ">" }), K("Slash", "/", 16, { s: "?" }), K("ShiftRight", "Shift ⇧", 44, { word: 1, right: 1 })],
+  [K("ControlLeft", "Ctrl", 16, { word: 1 }), K(null, "Fn", 16, { word: 1, dim: 1 }), K("MetaLeft", "", 16, { win: 1 }), K("AltLeft", "Alt", 16, { word: 1 }),
+   K("Space", "", 87, { mint: 1 }), K("AltRight", "Alt", 16, { word: 1 }), K(null, "Copilot", 16, { word: 1, dim: 1, center: 1 }),
+   K("Home", "◁ Home", 19, { word: 1, center: 1 }), { stack: [K("PageUp", "△ PgUp", 0, { word: 1 }), K("PageDown", "▽ PgDn", 0, { word: 1 })], cols: 19 },
+   K("End", "End ▷", 19, { word: 1, center: 1 })],
+];
+const CAPS = {};      // code → [cap 元素]
+
+function makeCap(k) {
+  const el = document.createElement("div");
+  el.className = "cap" + (k.mint ? " mint" : "") + (k.right ? " right" : "") + (k.center ? " center" : "") + (k.dim ? " dim" : "");
+  if (k.win) el.innerHTML = WIN_SVG;
+  else if (k.word) el.innerHTML = `<span class="wd">${esc(k.t)}</span>`;
+  else if (k.s) el.innerHTML = `<span class="sh">${esc(k.s)}</span><span class="ch">${esc(k.t)}</span>`;
+  else el.innerHTML = `<span class="ch">${esc(k.t)}</span>`;
+  if (k.c) {
+    el.dataset.code = k.c;
+    (CAPS[k.c] = CAPS[k.c] || []).push(el);
+    el.addEventListener("pointerdown", (e) => { e.preventDefault(); onCapClick(k.c); });
+  }
+  return el;
+}
+function buildKeyboard() {
+  const kb = $("kb");
+  KB_ROWS.forEach((row, r) => {
+    const rowEl = document.createElement("div");
+    rowEl.className = "kb-row" + (r === 0 ? " fnrow" : "");
+    row.forEach((k) => {
+      const cell = document.createElement("div");
+      cell.className = "kcell" + (k.stack ? " kstack" : "");
+      cell.style.gridColumn = `span ${k.cols}`;
+      if (k.stack) k.stack.forEach((s) => cell.appendChild(makeCap(s)));
+      else cell.appendChild(makeCap(k));
+      rowEl.appendChild(cell);
+    });
+    kb.appendChild(rowEl);
+  });
+}
+const capsOf = (code) => CAPS[code] || [];
+function kbPress(code, down) { capsOf(code).forEach((el) => el.classList.toggle("down", down)); }
+function kbReleaseAll() { document.querySelectorAll(".cap.down").forEach((el) => el.classList.remove("down")); }
+
+/* 亮起要按的鍵，並標上按的順序 */
+function setTarget(s) {
+  clearTarget();
+  if (!s) return;
+  const order = s.key === "Shift" ? [["ShiftLeft", 1], ["ShiftRight", 1]]
+    : [...s.mods.map((m, i) => [MOD_CODE[m], i + 1]), [s.key, s.mods.length + 1]];
+  order.forEach(([code, n]) => capsOf(code).forEach((el) => {
+    el.classList.add("target");
+    const b = document.createElement("span");
+    b.className = "badge"; b.textContent = n;
+    el.appendChild(b);
+  }));
+}
+function clearTarget() {
+  document.querySelectorAll(".cap.target").forEach((el) => {
+    el.classList.remove("target");
+    el.querySelectorAll(".badge").forEach((b) => b.remove());
+  });
+}
+function comboCodes(c) { return c.key === "Shift" ? ["ShiftLeft"] : [...c.mods.map((m) => MOD_CODE[m]), c.key]; }
+function flashCodes(codes, cls) {
+  codes.forEach((code) => capsOf(code).forEach((el) => {
+    el.classList.remove(cls); void el.offsetWidth; el.classList.add(cls);
+    setTimeout(() => el.classList.remove(cls), 700);
+  }));
+}
+
+/* ================= 進度與成績 =================
+   學習單滿分 100 分：
+   第 1 關 認識     22 分：每個組合鍵按對過 1 次得 2 分（11 × 2）
+   第 2 關 練習     22 分：每個組合鍵「一次就按對」（那一題沒按錯過）得 2 分（11 × 2）
+   第 3 關 情境任務 35 分：每完成 1 個任務得 5 分（7 × 5）
+   第 4 關 挑戰     21 分：過關（11 題全部按對）11 分；最佳秒數未達 25 秒再加 10 分、
+                           未達 30 秒 8 分、未達 35 秒 5 分、未達 40 秒 2 分，40 秒以上 0 分
+   ※ Code.gs 的 scoresOf_() 用同樣的規則計算試算表裡的分數，修改時兩邊要一起改 */
+const P = {
+  learnOk: [],      // 認識：按對過的組合鍵 id
+  drillOk: [],      // 練習：一次就按對過的組合鍵 id
+  tasks: [],        // 情境任務：完成的任務編號
+  bestTime: 0,      // 挑戰：最快秒數，0 = 還沒有紀錄
+  learnRounds: 0, drillRounds: 0,
+};
+const MAX = { learn: 22, drill: 22, task: 35, ch: 21 };
+function speedBonus(t) {
+  if (!t) return 0;
+  return t < 25 ? 10 : t < 30 ? 8 : t < 35 ? 5 : t < 40 ? 2 : 0;
+}
+function scores() {
+  const s = {
+    learn: Math.min(MAX.learn, P.learnOk.length * 2),
+    drill: Math.min(MAX.drill, P.drillOk.length * 2),
+    task: Math.min(MAX.task, TASKS.filter((t) => P.tasks.includes(t.id)).length * 5),
+    ch: P.bestTime ? 11 + speedBonus(P.bestTime) : 0,
+  };
+  s.total = s.learn + s.drill + s.task + s.ch;
+  return s;
+}
+function addOk(list, id) {
+  if (list.includes(id)) return;
+  list.push(id);
+  scheduleSync();
+}
+function renderStars() {
+  const sc = scores();
+  /* 分頁標題右側顯示各關分數，拿滿分時變綠色 */
+  const showPill = (id, got, max, tip) => {
+    $(id).classList.toggle("done", got >= max);
+    $(id).innerHTML = `<b>${got >= max ? "✓ " : ""}${got}</b> / ${max} 分`;
+    $(id).title = tip;
+  };
+  showPill("pillLearn", sc.learn, MAX.learn, `第 1 關：按對過 ${P.learnOk.length} / ${SC.length} 個組合鍵，每個 2 分（完成過 ${P.learnRounds} 輪）`);
+  showPill("pillDrill", sc.drill, MAX.drill, `第 2 關：一次就按對 ${P.drillOk.length} / ${SC.length} 個組合鍵，每個 2 分（完成過 ${P.drillRounds} 輪）`);
+  showPill("pillTask", sc.task, MAX.task, `第 3 關：完成 ${sc.task / 5} / ${TASKS.length} 個任務，每個 5 分`);
+  showPill("pillCh", sc.ch, MAX.ch, P.bestTime
+    ? `第 4 關：過關 11 分＋速度 ${speedBonus(P.bestTime)} 分（最佳 ${P.bestTime.toFixed(1)} 秒）`
+    : "第 4 關：過關 11 分，速度最多再加 10 分");
+  $("bestTop").textContent = P.bestTime ? P.bestTime.toFixed(1) + " 秒" : "還沒挑戰";
+  $("totalScore").textContent = sc.total;
+  if (mode === "learn" || mode === "practice") renderScList();
+  if (mode === "scenario") renderTaskList();
+}
+
+/* 合併成績（本機或伺服器的紀錄）：已會的組合鍵、任務取聯集，輪數取高的，挑戰秒數取低的 */
+function mergeRecord(r) {
+  if (!r) return;
+  const bt = Number(r.bestTime) || 0;
+  if (bt > 0 && (!P.bestTime || bt < P.bestTime)) P.bestTime = bt;     // 秒數越少越好
+  P.learnRounds = Math.max(P.learnRounds, Number(r.learnRounds) || 0);
+  P.drillRounds = Math.max(P.drillRounds, Number(r.drillRounds) || 0);
+  (r.tasks || []).forEach((t) => { t = Number(t); if (t && !P.tasks.includes(t)) P.tasks.push(t); });
+  P.tasks.sort((a, b) => a - b);
+  ["learnOk", "drillOk"].forEach((k) => (r[k] || []).forEach((id) => {
+    if (SC_BY[id] && !P[k].includes(id)) P[k].push(id);
+  }));
+  renderStars();
+}
+const recordOf = () => ({
+  bestTime: P.bestTime, tasks: P.tasks, learnRounds: P.learnRounds, drillRounds: P.drillRounds,
+  learnOk: P.learnOk, drillOk: P.drillOk,
+});
+
+/* 本機暫存：直接開 HTML 檔時存在瀏覽器；透過 Apps Script 開啟時依帳號分開存 */
+/* 改版時換掉 key 的版本號（v1 → v2），舊版的紀錄（任務編號不同）就不會被讀進來 */
+let storeKey = null;
+function loadLocal() {
+  if (!storeKey) return;
+  try { mergeRecord(JSON.parse(localStorage.getItem(storeKey) || "null")); } catch (e) {}
+}
+function saveLocal() {
+  if (!storeKey) return;
+  try { localStorage.setItem(storeKey, JSON.stringify(recordOf())); } catch (e) {}
+}
+
+/* ================= 上傳成績到老師的試算表 =================
+   只有透過 Google Apps Script 網頁應用程式開啟時才會上傳；
+   直接開啟 HTML 檔時不會上傳，進度只存在這台電腦的瀏覽器。 */
+const hasServer = typeof google !== "undefined" && !!google.script && !!google.script.run;
+let userEmail = "", syncTimer = null;
+
+function setSyncStatus(text, cls) {
+  const el = $("syncStatus");
+  el.textContent = text;
+  el.className = cls || "";
+}
+function initAccount() {
+  if (!hasServer) { storeKey = "kbsc-v2:local"; loadLocal(); return; }
+  $("account").style.display = "block";
+  setSyncStatus("讀取帳號中…");
+  google.script.run
+    .withSuccessHandler((email) => {
+      userEmail = email;
+      if (!email) {
+        $("accountEmail").textContent = "⚠️ 未取得學校帳號";
+        setSyncStatus("成績不會上傳，請改用學校帳號登入", "warn");
+        return;
+      }
+      $("accountEmail").textContent = "👤 " + email;
+      storeKey = "kbsc-v2:" + email;
+      loadLocal();
+      setSyncStatus("讀取之前的成績…");
+      google.script.run
+        .withSuccessHandler((rec) => { mergeRecord(rec); saveLocal(); setSyncStatus("☁️ 每完成一個關卡，成績會自動上傳", "ok"); })
+        .withFailureHandler(() => setSyncStatus("⚠️ 讀不到之前的成績，新成績仍會上傳", "warn"))
+        .getMyRecord();
+    })
+    .withFailureHandler(() => setSyncStatus("⚠️ 無法連線，成績不會上傳", "warn"))
+    .getUserEmail();
+}
+/* 進度有變化時：只存在這台電腦的瀏覽器，不上傳 */
+function scheduleSync() {
+  saveLocal();
+}
+
+/* 只有完成一個關卡時才上傳（平常不上傳，減少全班同時上傳的次數）：
+   - 第 1 關認識、第 2 關練習：完成一輪（11 個都按對）
+   - 第 3 關情境任務：7 個任務全部完成
+   - 第 4 關挑戰：完成挑戰而且破了自己的紀錄
+   完成關卡就立即上傳；失敗時隨機等 3～6 秒再試，最多試 4 次。
+   每次送出的都是當下最新的成績，所以重試也不會漏掉。 */
+const RETRY_MAX = 4;
+let pendingStages = [], needAgain = false;
+function uploadStage(stage) {
+  saveLocal();
+  if (!hasServer || !userEmail) return;
+  if (!pendingStages.includes(stage)) pendingStages.push(stage);
+  if (syncTimer) { needAgain = true; return; }   // 正在上傳：這次結束後再送一次最新成績
+  syncNow(1);
+}
+function syncNow(tryNo) {
+  syncTimer = true;                              // 上傳中（重試等待時是計時器）
+  needAgain = false;
+  const stages = pendingStages.join("、");
+  setSyncStatus(`☁️ ${stages}成績上傳中…`);
+  google.script.run
+    .withSuccessHandler((rec) => {
+      syncTimer = null;
+      if (needAgain) { syncNow(1); return; }     // 上傳期間又完成了別的關卡，馬上再送一次
+      pendingStages = [];
+      mergeRecord(rec); saveLocal();
+      const t = new Date();
+      setSyncStatus(`☁️ ${stages}已上傳（${String(t.getHours()).padStart(2, "0")}:${String(t.getMinutes()).padStart(2, "0")}）總分 ${scores().total}`, "ok");
+    })
+    .withFailureHandler((err) => {
+      if (tryNo < RETRY_MAX) {
+        setSyncStatus(`⏳ 上傳的人比較多，${tryNo < 2 ? "稍等一下" : "再試一次"}…（第 ${tryNo + 1} 次）`, "warn");
+        syncTimer = setTimeout(() => syncNow(tryNo + 1), 3000 + Math.random() * 3000);
+        return;
+      }
+      syncTimer = null;
+      setSyncStatus("⚠️ 上傳失敗：" + (err && err.message ? err.message : "請檢查網路") + "。成績已存在這台電腦，完成下一關時會再上傳。", "bad");
+    })
+    .saveProgress(recordOf());
+}
+
+/* ================= 音效與提示 ================= */
+let soundOn = true, actx = null;
+function tone(f, t0, d, type = "sine", v = 0.12) {
+  const o = actx.createOscillator(), g = actx.createGain(), now = actx.currentTime;
+  o.type = type; o.frequency.value = f;
+  g.gain.setValueAtTime(v, now + t0);
+  g.gain.exponentialRampToValueAtTime(0.001, now + t0 + d);
+  o.connect(g).connect(actx.destination);
+  o.start(now + t0); o.stop(now + t0 + d + 0.02);
+}
+function sfx(kind) {
+  if (!soundOn) return;
+  try {
+    actx = actx || new (window.AudioContext || window.webkitAudioContext)();
+    if (actx.state === "suspended") actx.resume();
+    if (kind === "ok") { tone(660, 0, 0.12); tone(990, 0.09, 0.16); }
+    else if (kind === "bad") tone(196, 0, 0.22, "square", 0.05);
+    else if (kind === "star") [523, 659, 784, 1047].forEach((f, i) => tone(f, i * 0.08, 0.2, "triangle", 0.1));
+    else if (kind === "tick") tone(880, 0, 0.06, "sine", 0.06);
+    else if (kind === "end") [784, 659, 523].forEach((f, i) => tone(f, i * 0.12, 0.22, "triangle", 0.1));
+  } catch (e) {}
+}
+function toast(html, cls) {
+  const t = document.createElement("div");
+  t.className = "toast " + (cls || "");
+  t.innerHTML = html;
+  $("toasts").appendChild(t);
+  setTimeout(() => t.classList.add("out"), 2600);
+  setTimeout(() => t.remove(), 3100);
+}
+
+/* ================= 按鍵偵測 =================
+   每按出一個「組合」就呼叫 fire()：
+   - 一般按鍵：按下非修飾鍵時，連同當下按住的 Ctrl / Alt / Shift / Win 一起算
+   - 單按 Shift：按下又放開，中間沒有按其他鍵
+   - Win + Shift + S、Alt + Tab：系統會先攔走，網頁收不到最後一個鍵，
+     所以用「按住 Win+Shift（或 Alt）時網頁失去焦點」來判斷               */
+let mode = null;
+const heldMods = new Set();
+let shiftSolo = false;
+let shotFired = false;      // 這次按住 Win + Shift 是否已經算過一次截圖
+const isEditable = (el) => el && (el.tagName === "INPUT" || el.tagName === "TEXTAREA" || el.isContentEditable);
+
+function shouldPrevent(e) {
+  if ((e.ctrlKey || e.metaKey) && (e.code === "KeyS" || e.code === "KeyF")) return true;   // 不要跳出瀏覽器的存檔、搜尋
+  if (mode === "scenario" || isEditable(e.target)) return false;
+  if (e.ctrlKey && ["KeyR", "KeyW", "KeyT", "KeyN"].includes(e.code)) return false;
+  if (e.ctrlKey || e.altKey) return true;
+  return e.code === "Space" || e.code === "Tab";
+}
+
+window.addEventListener("keydown", (e) => {
+  const code = e.code;
+  if (!code) return;
+  kbPress(code, true);
+  const mod = MOD_OF[code];
+  if (mod) {
+    heldMods.add(mod);
+    shiftSolo = mod === "Shift" && heldMods.size === 1;
+    if (mod === "Alt") e.preventDefault();
+    /* Win + Shift 一起按住就當作截圖：S 會被 Windows 攔走，網頁收不到；
+       有些電腦開截圖畫面時網頁也不會失去焦點，所以不能只靠 blur 判斷 */
+    if (heldMods.has("Win") && heldMods.has("Shift") && !shotFired) {
+      shotFired = true;
+      fire({ mods: ["Win", "Shift"], key: "KeyS", source: "hold" });
+    }
+    return;
+  }
+  shiftSolo = false;
+  if (shouldPrevent(e)) e.preventDefault();
+  if (e.repeat) return;
+  const mods = [];
+  if (e.ctrlKey) mods.push("Ctrl");
+  if (e.altKey) mods.push("Alt");
+  if (e.shiftKey) mods.push("Shift");
+  if (e.metaKey) mods.push("Win");
+  fire({ mods, key: code, source: "key", target: e.target });
+}, true);
+
+window.addEventListener("keyup", (e) => {
+  const code = e.code;
+  if (!code) return;
+  kbPress(code, false);
+  const mod = MOD_OF[code];
+  if (!mod) return;
+  heldMods.delete(mod);
+  if (mod === "Win" || mod === "Shift") shotFired = false;
+  if (mod === "Alt") e.preventDefault();
+  if (mod === "Shift" && shiftSolo) {
+    shiftSolo = false;
+    fire({ mods: [], key: "Shift", source: "key", target: e.target });
+  }
+}, true);
+
+window.addEventListener("blur", () => {
+  let c = null;
+  if (heldMods.has("Win") && heldMods.has("Shift")) { if (!shotFired) c = { mods: ["Win", "Shift"], key: "KeyS", source: "blur" }; }
+  else if (heldMods.has("Alt") && !heldMods.has("Ctrl") && !heldMods.has("Win")) c = { mods: ["Alt"], key: "Tab", source: "blur" };
+  heldMods.clear(); shiftSolo = false; shotFired = false; kbReleaseAll();
+  updateFocusTip();
+  if (c) fire(c);
+  if (mode === "scenario" && TS && TS.hooks.blur) TS.hooks.blur();
+});
+window.addEventListener("focus", () => {
+  updateFocusTip();
+  const fns = focusWaiters.splice(0);
+  fns.forEach((fn) => fn());
+  if (mode === "scenario" && TS && TS.hooks.focus) TS.hooks.focus();
+});
+document.addEventListener("paste", (e) => {
+  if (mode === "scenario" && TS && TS.hooks.paste) TS.hooks.paste(e);
+});
+
+/* 視窗被切走時（Alt+Tab、截圖），等切回來再繼續 */
+const focusWaiters = [];
+function whenVisible(fn, delay) {
+  if (document.hasFocus()) setTimeout(fn, delay);
+  else focusWaiters.push(() => setTimeout(fn, delay + 800));
+}
+function updateFocusTip() { $("focusTip").classList.toggle("show", !document.hasFocus()); }
+$("focusTip").onclick = () => { window.focus(); updateFocusTip(); };
+
+/* 用滑鼠點畫面鍵盤：先點修飾鍵（會鎖住變藍），再點字母鍵 */
+const latched = new Set();
+function renderLatched() {
+  document.querySelectorAll(".cap.latched").forEach((el) => el.classList.remove("latched"));
+  Object.keys(MOD_OF).forEach((code) => { if (latched.has(MOD_OF[code])) capsOf(code).forEach((el) => el.classList.add("latched")); });
+}
+function onCapClick(code) {
+  if (mode === "scenario") { toast("情境任務請用實體鍵盤操作喔"); return; }
+  flashCodes([code], "flash-ok");
+  const mod = MOD_OF[code];
+  if (mod) {
+    if (latched.has(mod)) {
+      if (mod === "Shift" && latched.size === 1) {     // 只點了 Shift 兩下 = 單按 Shift
+        latched.clear(); renderLatched();
+        fire({ mods: [], key: "Shift", source: "click" });
+        return;
+      }
+      latched.delete(mod);
+    } else latched.add(mod);
+    renderLatched();
+    return;
+  }
+  const mods = [...latched];
+  latched.clear(); renderLatched();
+  fire({ mods, key: code, source: "click" });
+}
+
+function fire(c) {
+  c.mods = MOD_ORDER.filter((m) => c.mods.includes(m));
+  c.sig = sigOf(c.mods, c.key);
+  c.sc = SC_BY_SIG[c.sig] || null;
+  $("kbRead").innerHTML = "你按了：" + comboHTML(MOD_SHOW.filter((m) => c.mods.includes(m)), c.key) +
+    (c.sc ? ` <span class="read-name">${c.sc.icon} ${c.sc.name}</span>` : "");
+  const m = MODES[mode];
+  if (m && m.onCombo) m.onCombo(c);
+}
+/* 練習時哪些按法算「作答」：有修飾鍵、單按 Shift、字母、空白鍵、Tab */
+const isAttempt = (c) => c.mods.length > 0 || c.key === "Shift" || /^Key[A-Z]$/.test(c.key) || c.key === "Space" || c.key === "Tab";
+
+function wrongText(c, s) {
+  let t = "你按的是 " + comboHTML(MOD_SHOW.filter((m) => c.mods.includes(m)), c.key);
+  if (c.sc) t += `，那是「${c.sc.icon} ${c.sc.name}」。`;
+  else if (c.key === s.key) {
+    const miss = s.mods.filter((m) => !c.mods.includes(m));
+    t += miss.length ? `，少按了 ${miss.map((m) => `<kbd>${capLabel(m)}</kbd>`).join(" ")}。` : "。";
+  } else t += "。";
+  return t;
+}
+
+/* ================= 1. 認識 ／ 2. 練習 =================
+   一輪 11 個，認識依照清單順序，練習把順序打亂：
+   - 認識：顯示組合鍵，畫面鍵盤亮出要按的鍵
+   - 練習：不顯示組合鍵、鍵盤不亮，只看功能名稱和口訣
+   - 按對：清單上這個變成「完成」的綠色，自動跳到下一個還沒完成的
+   - 按錯：停在同一個，再按一次
+   - 11 個都完成：這一輪結束，可以按「再來一輪」                          */
+const DR = {
+  learn: { order: SC.map((_, i) => i), pos: 0, done: new Set(), missed: new Set() },
+  practice: { order: shuffle(SC.map((_, i) => i)), pos: 0, done: new Set(), missed: new Set() },
+  lock: false,
+};
+const drState = () => DR[mode];
+const drSc = () => SC[drState().order[drState().pos]];
+const drName = () => (mode === "learn" ? "認識" : "練習");
+/* 練習模式清單右側的得分標記：
+   已經一次就按對過 → 綠色「+2 分」；這一輪按錯過或完成了但沒拿到分 → 紅色「0 分」；還沒作答 → 不顯示 */
+function ptHTML(s, i, st) {
+  if (P.drillOk.includes(s.id)) return '<span class="pt ok" title="已經一次就按對過，拿到 2 分">+2 分</span>';
+  if (st.missed.has(i) || st.done.has(i)) return '<span class="pt no" title="這一題按錯過，還沒拿到分數。下一輪一次就按對，就能補到 2 分">0 分</span>';
+  return "<span></span>";
+}
+function renderScList() {
+  const st = drState(), cur = st.order[st.pos], hide = mode === "practice";
+  $("scList").innerHTML = SC.map((s, i) => {
+    const done = st.done.has(i);
+    return `<button class="sc-item${done ? " done" : ""}${i === cur && !DR.finished ? " on" : ""}" data-i="${i}">` +
+      `<span class="ic">${s.icon}</span><span class="nm">${s.name}${hide ? "" : `<span class="cb">${scCombo(s)}</span>`}</span>` +
+      `<span class="mark">${done ? "✓ 完成" : ""}</span>${hide ? ptHTML(s, i, st) : "<span></span>"}</button>`;
+  }).join("");
+  $("scList").querySelectorAll(".sc-item").forEach((b) => b.onclick = () => { st.pos = st.order.indexOf(+b.dataset.i); showDrill(); });
+}
+function drFb(html, cls) {
+  const f = $("ldFb");
+  f.className = "ld-fb" + (cls ? " " + cls : "");
+  f.innerHTML = html;
+}
+function showDrill() {
+  DR.lock = false; DR.finished = false;
+  const st = drState(), s = drSc(), practice = mode === "practice";
+  renderScList();
+  $("ldMode").textContent = `${drName()}・${practice ? "順序打亂" : "依照順序"}　這一輪完成 ${st.done.size} / ${SC.length} 個`;
+  $("ldIcon").textContent = s.icon;
+  $("ldName").textContent = s.name;
+  $("ldCombo").innerHTML = practice ? '<span class="ask-combo">請在鍵盤上按出這個功能的組合鍵</span>' : scCombo(s, true);
+  $("ldMn").textContent = s.mn;
+  $("ldMnText").textContent = s.mnText;
+  drFb("");      // 鍵盤下方平常不顯示提示語，只在按對、按錯、完成一輪時顯示
+  if (practice) clearTarget(); else setTarget(s);
+}
+/* 從目前位置往後找下一個還沒完成的，找不到回傳 -1 */
+function nextUndone(st) {
+  for (let k = 1; k <= SC.length; k++) {
+    const p = (st.pos + k) % SC.length;
+    if (!st.done.has(st.order[p])) return p;
+  }
+  return -1;
+}
+function showFinished() {
+  const st = drState(), rounds = mode === "learn" ? P.learnRounds : P.drillRounds;
+  DR.lock = true; DR.finished = true;
+  clearTarget();
+  renderScList();
+  $("ldMode").textContent = `${drName()}・這一輪完成 ${SC.length} / ${SC.length} 個`;
+  drFb(`🎉 「${drName()}」這一輪全部完成！總共完成過 ${rounds} 輪。　<button class="btn primary" id="drAgain">再來一輪</button>`, "ok");
+  $("drAgain").onclick = () => {
+    st.done.clear(); st.missed.clear(); st.pos = 0;
+    if (mode === "practice") st.order = shuffle(st.order);
+    renderStars();
+    showDrill();
+  };
+}
+function finishRound() {
+  if (mode === "learn") P.learnRounds++; else P.drillRounds++;
+  sfx("star");
+  uploadStage(mode === "learn" ? "第 1 關" : "第 2 關");     // 完成一輪才上傳
+  renderStars();
+  showFinished();
+}
+const drillMode = {
+  enter() { if (drState().done.size >= SC.length) showFinished(); else showDrill(); },
+  onCombo(c) {
+    if (DR.lock) return;
+    const st = drState(), s = drSc(), idx = st.order[st.pos];
+    if (c.sig === s.sig) {
+      DR.lock = true;
+      sfx("ok");
+      flashCodes(comboCodes(c), "flash-ok");
+      clearTarget();
+      const wasDone = st.done.has(idx);
+      st.done.add(idx);
+      // 計分：認識按對就算；練習要這一輪這題沒按錯過（一次就按對）才算
+      if (mode === "learn") addOk(P.learnOk, s.id);
+      else if (!st.missed.has(idx)) addOk(P.drillOk, s.id);
+      renderStars();
+      drFb(`✓ 按對了！${scCombo(s)} 是「${s.icon} ${s.name}」`, "ok");
+      const m = mode;
+      const go = () => {
+        if (mode !== m || !DR.lock || drSc() !== s) return;
+        if (st.done.size >= SC.length) {
+          if (wasDone) showFinished(); else finishRound();      // 複習已完成的不重複計算輪數
+          return;
+        }
+        st.pos = nextUndone(st);
+        showDrill();
+      };
+      if (c.source === "blur") whenVisible(go, 900); else setTimeout(go, 900);
+      return;
+    }
+    if (!isAttempt(c)) return;
+    if (!st.missed.has(idx)) { st.missed.add(idx); renderScList(); }   // 這一輪這題按錯過，練習模式就不算「一次按對」
+    sfx("bad");
+    flashCodes(comboCodes(c), "flash-bad");
+    drFb(wrongText(c, s) + (mode === "practice" ? " 再想想，再按一次。" : " 照著亮起來的鍵再按一次。"), "bad");
+  },
+};
+/* ================= 4. 挑戰模式 =================
+   11 個組合鍵每個出一次、順序隨機，全部是「按鍵操作題」。
+   第 1 題出現時開始計時，11 題都按對就停止，成績是完成的秒數（到小數點第 1 位），越快越好。
+   按錯：停在同一題再按一次；同一題錯 3 次，鍵盤會亮出答案，讓學生可以繼續。 */
+const CH = { state: "ready", order: [], i: 0, start: 0, wrong: 0, wrongNow: 0, lock: false, timer: null, missed: {} };
+const chElapsed = () => (performance.now() - CH.start) / 1000;
+function chReady() {
+  CH.state = "ready";
+  $("cCard").innerHTML = `<div class="ch-ready"><div class="ch-title">⏱️ 組合鍵計時挑戰</div>` +
+    `<p>${SC.length} 個組合鍵會用隨機順序出題，看到功能名稱就按出組合鍵。<br>全部按對就停止計時，越快越好！按錯不會跳題，要按對才會到下一題。<br>計分：過關得 11 分；未達 25 秒再加 10 分、未達 30 秒加 8 分、未達 35 秒加 5 分、未達 40 秒加 2 分。</p>` +
+    `<div class="ch-best">🏆 你的最佳紀錄：<b>${P.bestTime ? P.bestTime.toFixed(1) + " 秒" : "還沒有"}</b></div>` +
+    `<button class="btn big primary" id="chStart">開始挑戰</button></div>`;
+  $("chStart").onclick = chCountdown;
+}
+function chCountdown() {
+  CH.state = "count";
+  let n = 3;
+  const draw = () => { $("cCard").innerHTML = `<div class="countdown">${n}</div>`; sfx("tick"); };
+  draw();
+  CH.timer = setInterval(() => { n--; if (n > 0) draw(); else { clearInterval(CH.timer); chStart(); } }, 800);
+}
+function chStart() {
+  Object.assign(CH, { state: "play", order: shuffle(SC), i: 0, wrong: 0, missed: {} });
+  $("cCard").innerHTML =
+    `<div class="ch-hud"><div class="ch-time">⏱️ <span id="chSec">0.0</span> 秒</div>` +
+    `<div class="ch-bar"><span id="chBar" style="width:0"></span></div>` +
+    `<div class="ch-score">第 <b id="chNo">1</b> / ${SC.length} 題</div></div>` +
+    `<div class="q-body" id="chBody"></div><div class="feedback" id="chFb"></div>`;
+  CH.start = performance.now();
+  chShow();
+  CH.timer = setInterval(() => { $("chSec").textContent = chElapsed().toFixed(1); }, 100);
+}
+function chShow() {
+  const s = CH.order[CH.i];
+  CH.wrongNow = 0; CH.lock = false;
+  clearTarget();
+  $("chNo").textContent = CH.i + 1;
+  $("chBar").style.width = (CH.i / SC.length * 100) + "%";
+  $("chBody").innerHTML = `<div class="ask">請在鍵盤上按出這個功能的組合鍵</div><div class="big-func">${s.icon} ${s.name}</div>` +
+    (s.note ? `<div class="q-note">💡 ${esc(s.note)}</div>` : "");
+  const fb = $("chFb"); fb.className = "feedback"; fb.innerHTML = "";
+}
+function chFinish() {
+  clearInterval(CH.timer);
+  CH.state = "end"; clearTarget();
+  sfx("end");
+  const t = Math.round(chElapsed() * 10) / 10;
+  const isRecord = !P.bestTime || t < P.bestTime;
+  if (isRecord) { P.bestTime = t; renderStars(); uploadStage("第 4 關"); }     // 破紀錄才需要上傳
+  const missed = SC.filter((s) => CH.missed[s.id]);
+  $("cCard").innerHTML = `<div class="summary"><h2>🏁 完成！</h2>` +
+    (isRecord ? `<div class="record">🏆 新紀錄！</div>` : "") +
+    `<div class="big">${t.toFixed(1)} 秒</div>` +
+    `<div class="muted">這次可得 ${11 + speedBonus(t)} 分（過關 11＋速度 ${speedBonus(t)}）　｜　按錯 ${CH.wrong} 次　｜　最佳紀錄 ${P.bestTime.toFixed(1)} 秒（${scores().ch} / 21 分）</div>` +
+    (missed.length
+      ? `<table class="res"><tr><th>按錯的功能</th><th>組合鍵</th><th>口訣</th><th>按錯次數</th></tr>${missed.map((s) =>
+          `<tr><td>${s.icon} ${s.name}</td><td>${scCombo(s)}</td><td>${esc(s.mn)}</td><td class="bad">${CH.missed[s.id]}</td></tr>`).join("")}</table>`
+      : `<p>一次都沒按錯，超強！</p>`) +
+    `<button class="btn big primary" id="chAgain">再挑戰一次</button></div>`;
+  $("chAgain").onclick = chCountdown;
+}
+const challengeMode = {
+  enter() { if (CH.state !== "end") chReady(); },
+  leave() { if (CH.state === "play" || CH.state === "count") { clearInterval(CH.timer); CH.state = "ready"; } },
+  onCombo(c) {
+    if (CH.state !== "play" || CH.lock || !isAttempt(c)) return;
+    const s = CH.order[CH.i], fb = $("chFb");
+    if (c.sig === s.sig) {
+      CH.lock = true;
+      sfx("ok");
+      flashCodes(comboCodes(c), "flash-ok");
+      fb.className = "feedback ok";
+      fb.innerHTML = `✓ ${s.icon} ${s.name} ${scCombo(s)}`;
+      CH.i++;
+      if (CH.i >= SC.length) { $("chBar").style.width = "100%"; chFinish(); return; }
+      const next = () => { if (CH.state === "play") chShow(); };
+      if (c.source === "blur") whenVisible(next, 300); else setTimeout(next, 300);
+      return;
+    }
+    CH.wrong++; CH.wrongNow++;
+    CH.missed[s.id] = (CH.missed[s.id] || 0) + 1;
+    sfx("bad");
+    flashCodes(comboCodes(c), "flash-bad");
+    fb.className = "feedback bad";
+    if (CH.wrongNow >= 3) {
+      setTarget(s);
+      fb.innerHTML = wrongText(c, s) + " 照著鍵盤上亮起來的鍵按。";
+    } else fb.innerHTML = wrongText(c, s) + " 再按一次。";
+  },
+};
+
+/* ================= 3. 情境任務 ================= */
+const ARTICLE = "上個週末，我們全班到自然科學博物館參觀恐龍展。一進門就看到一隻巨大的暴龍骨架，大家都忍不住拿出手機拍照。" +
+  "導覽老師說，恐龍生活在距今大約兩億三千萬年到六千六百萬年前，後來可能因為小行星撞擊地球而滅絕。" +
+  "展場裡還有一顆真正的恐龍蛋化石，摸起來冰冰涼涼的。我最喜歡的是三角龍，牠的頭上有三根角，看起來很威風。" +
+  "老師還告訴我們，現在的鳥類其實就是恐龍的後代。回家以後，我上網查了更多資料，發現臺灣也曾經挖到古代生物的化石。" +
+  "下次我想帶弟弟一起來看恐龍，順便買一個暴龍模型送給他。";
+const ARTICLE_COUNT = ARTICLE.split("恐龍").length - 1;
+const noSpace = (s) => s.replace(/\s/g, "");
+const allSelected = (ta) => ta.value.length > 0 && ta.selectionStart === 0 && ta.selectionEnd === ta.value.length;
+const later = (fn) => setTimeout(fn, 40);
+
+/* 檢查貼上的截圖是不是「截我！」卡片（黃色底 #ffe680、藍色外框 #2f6fe4、長寬 3:2）：
+   - 黃色底要佔圖片一定比例：不是亂截別的地方，範圍也不能太大
+   - 上下左右靠邊的地方都要有藍色外框：整張卡片都有框進去
+   - 長寬比要接近卡片                                                  */
+const SNAP_BG = [255, 230, 128], SNAP_LINE = [47, 111, 228];
+async function checkSnap(file) {
+  let bmp;
+  try { bmp = await createImageBitmap(file); } catch (e) { return { ok: false, msg: "讀不到這張圖片。" }; }
+  const scale = Math.min(1, 240 / Math.max(bmp.width, bmp.height));
+  const w = Math.max(1, Math.round(bmp.width * scale)), h = Math.max(1, Math.round(bmp.height * scale));
+  const cv = document.createElement("canvas");
+  cv.width = w; cv.height = h;
+  const g = cv.getContext("2d");
+  g.drawImage(bmp, 0, 0, w, h);
+  const d = g.getImageData(0, 0, w, h).data;
+  const near = (i, c) => Math.abs(d[i] - c[0]) + Math.abs(d[i + 1] - c[1]) + Math.abs(d[i + 2] - c[2]) < 80;
+  const bx = Math.round(w * 0.3), by = Math.round(h * 0.3);
+  let bg = 0, top = 0, bottom = 0, left = 0, right = 0;
+  for (let y = 0; y < h; y++) {
+    for (let x = 0; x < w; x++) {
+      const i = (y * w + x) * 4;
+      if (near(i, SNAP_BG)) bg++;
+      else if (near(i, SNAP_LINE)) {
+        if (y < by) top++;
+        if (y >= h - by) bottom++;
+        if (x < bx) left++;
+        if (x >= w - bx) right++;
+      }
+    }
+  }
+  const bgRatio = bg / (w * h), aspect = (bmp.width / bmp.height) / 1.5;
+  if (bgRatio < 0.005) return { ok: false, msg: "這張截圖裡找不到「截我！」卡片。" };
+  if (bgRatio < 0.25 || aspect < 0.6 || aspect > 1.7) return { ok: false, msg: "截的範圍太大了，只要剛好框住卡片就好。" };
+  if (top < w * 0.3 || bottom < w * 0.3 || left < h * 0.3 || right < h * 0.3) return { ok: false, msg: "卡片沒有截完整，要把藍色外框整個框進去。" };
+  return { ok: true };
+}     // 等瀏覽器完成剪下、貼上、復原後再檢查
+
+const TASKS = [
+  { id: 1, title: "抄寫小幫手", tags: ["all", "copy", "paste"],
+    intro: "把上面的句子抄到下面的框框。",
+    steps: [{ t: "點一下<b>上面</b>的框框，按 {all} 全選", sc: "all" }, { t: "按 {copy} 複製", sc: "copy" }, { t: "點一下<b>下面</b>的框框，按 {paste} 貼上", sc: "paste" }],
+    build(ctx) {
+      const text = "臺灣最高的山是玉山，海拔 3952 公尺，冬天山頂常常會下雪。";
+      ctx.ws.innerHTML = '<span class="ws-label">原文</span><textarea class="ta" id="t1a" rows="2" readonly></textarea>' +
+        '<span class="ws-label">抄到這裡</span><textarea class="ta" id="t1b" rows="2" placeholder="點這裡，再按 Ctrl + V"></textarea>';
+      const a = $("t1a"), b = $("t1b");
+      a.value = text;
+      return {
+        combo(c) {
+          if (c.target === a && c.sig === "Ctrl+KeyA") later(() => { if (allSelected(a)) { ctx.step(0); ctx.msg(""); } });
+          else if (c.target === a && c.sig === "Ctrl+KeyC") later(() => {
+            if (!ctx.isDone(0) || !allSelected(a)) ctx.msg("要先在上面的框框按 Ctrl + A 全選，再按 Ctrl + C 複製喔。", "warn");
+            else ctx.step(1);
+          });
+          else if (c.target === b && c.sig === "Ctrl+KeyV") later(() => {
+            if (noSpace(b.value) !== noSpace(text)) ctx.msg("貼上的內容和原文不一樣。按「重來」再試一次。", "warn");
+            else if (!ctx.isDone(1)) ctx.msg("貼上成功！不過前兩步要用 Ctrl + A、Ctrl + C 完成喔。按「重來」再試一次。", "warn");
+            else ctx.step(2);
+          });
+        },
+      };
+    } },
+
+  { id: 2, title: "排好順序", tags: ["cut", "paste"],
+    intro: "早上的行程順序寫錯了！把它排好，變成 1 → 2 → 3。",
+    steps: [{ t: "用滑鼠選取「2. 刷牙」這一行，按 {cut} 剪下", sc: "cut" }, { t: "把游標放到「1. 起床」的最後面，按 Enter 換行，再按 {paste} 貼上", sc: "paste" }, { t: "確認順序變成 1 → 2 → 3（多出來的空白行可以刪掉）" }],
+    build(ctx) {
+      ctx.ws.innerHTML = '<textarea class="ta" id="t2" rows="4"></textarea>';
+      const ta = $("t2");
+      ta.value = "1. 起床\n3. 吃早餐\n2. 刷牙";
+      const check = () => {
+        const lines = ta.value.split("\n").map(noSpace).filter(Boolean);
+        if (lines.join("|") !== "1.起床|2.刷牙|3.吃早餐") return;
+        if (ctx.isDone(0) && ctx.isDone(1)) ctx.step(2);
+        else ctx.msg("順序對了！但這個任務要用 Ctrl + X 和 Ctrl + V 完成喔。按「重來」再試一次。", "warn");
+      };
+      ta.addEventListener("input", check);
+      return {
+        combo(c) {
+          if (c.target !== ta) return;
+          if (c.sig === "Ctrl+KeyX") later(() => { if (!ta.value.includes("刷牙")) { ctx.step(0); ctx.msg("✂️ 剪下了！「2. 刷牙」現在在剪貼簿裡。", "info"); } });
+          if (c.sig === "Ctrl+KeyV") later(() => { if (ctx.isDone(0) && ta.value.includes("刷牙")) { ctx.step(1); ctx.msg(""); } check(); });
+        },
+      };
+    } },
+
+  { id: 3, title: "救回來", tags: ["undo"],
+    intro: "不小心刪錯東西，復原把它救回來！",
+    steps: [{ t: "選取最後一句「低頭思故鄉。」，按 Delete 或 Backspace 刪掉它" }, { t: "按 {undo} 把它救回來", sc: "undo" }],
+    build(ctx) {
+      ctx.ws.innerHTML = '<textarea class="ta" id="t3" rows="3"></textarea>';
+      const ta = $("t3");
+      ta.value = "床前明月光，疑是地上霜。\n舉頭望明月，低頭思故鄉。";
+      ta.addEventListener("input", () => {
+        if (!ctx.isDone(0) && !ta.value.includes("低頭思故鄉")) { ctx.step(0); ctx.msg("😱 不見了！快用 Ctrl + Z 救回來！", "warn"); }
+      });
+      return {
+        combo(c) {
+          if (c.target !== ta || c.sig !== "Ctrl+KeyZ" || !ctx.isDone(0)) return;
+          later(() => {
+            if (ta.value.includes("低頭思故鄉")) { ctx.step(1); ctx.msg(""); }
+            else ctx.msg("還沒回來，再按一次 Ctrl + Z 試試，它可以一步一步往回。", "warn");
+          });
+        },
+      };
+    } },
+
+  { id: 4, title: "中英混打", tags: ["ime"],
+    intro: "按一下 Shift，切換中文、英文。",
+    steps: [{ t: "點一下框框，用注音打出「你好」" }, { t: "按一下 {ime} 切到英文，打出 hello，變成「你好hello」", sc: "ime" }],
+    build(ctx) {
+      ctx.ws.innerHTML = '<input class="ta" id="t4" placeholder="在這裡打字" autocomplete="off"><div class="muted" id="t4n"></div>';
+      const inp = $("t4");
+      let shifts = 0;
+      const check = () => {
+        const v = noSpace(inp.value);
+        if (v.startsWith("你好")) ctx.step(0);
+        if (ctx.isDone(0) && /^你好hello$/i.test(v)) ctx.step(1);
+      };
+      inp.addEventListener("input", check);
+      inp.addEventListener("compositionend", () => later(check));
+      return {
+        combo(c) {
+          if (c.target === inp && c.sig === "Shift") { shifts++; $("t4n").textContent = `偵測到你單按了 Shift：${shifts} 次`; }
+        },
+      };
+    } },
+
+  { id: 5, title: "全形與半形", tags: ["width"],
+    intro: "全形字比較「胖」（ＯＫ），半形字比較「瘦」（OK）。",
+    steps: [{ t: "先按 Shift 切到英文，再按 {width} 切成<b>全形</b>，打出 ＯＫ", sc: "width" }, { t: "再按 {width} 切回<b>半形</b>，打一個空白和 OK，變成「ＯＫ OK」", sc: "width" }],
+    build(ctx) {
+      ctx.ws.innerHTML = '<input class="ta" id="t5" placeholder="在這裡打字" autocomplete="off">' +
+        '<span class="ws-label">每個字是全形還是半形？</span><div class="chars" id="t5c"></div>';
+      const inp = $("t5");
+      inp.addEventListener("input", () => {
+        const v = inp.value;
+        $("t5c").innerHTML = [...v].map((ch) => {
+          const full = /[　！-～]/.test(ch), half = /[\x20-\x7E]/.test(ch);
+          return `<span class="${full ? "full" : ""}">${ch === " " ? "␣" : esc(ch)}<small>${full ? "全形" : half ? "半形" : "中文"}</small></span>`;
+        }).join("");
+        if (/[ＯｏOo]/.test(v) && /[Ｏｏ][Ｋｋ]/.test(v)) ctx.step(0);
+        if (ctx.isDone(0) && /[Oo][Kk]/.test(v)) ctx.step(1);
+      });
+      return {};
+    } },
+
+  { id: 6, title: "找恐龍", tags: ["find"],
+    intro: "搜尋一下就能找到想要的字，下文「恐龍」出現了幾次？",
+    steps: [{ t: "按 {find} 打開搜尋列", sc: "find" }, { t: "在搜尋列輸入「恐龍」，看看找到幾個（按 Enter 可以跳到下一個）" }, { t: "在最下面填入「恐龍」出現的次數，按「檢查」" }],
+    build(ctx) {
+      ctx.ws.innerHTML =
+        '<div class="findbar" id="t7bar" hidden><span>🔍</span><input id="t7q" placeholder="要找的字" autocomplete="off"><span class="cnt" id="t7n"></span><button class="btn" id="t7x">✕</button></div>' +
+        '<div class="article" id="t7art"></div>' +
+        '<div>「恐龍」出現了 <input class="ta" id="t7ans" style="width:90px;display:inline-block;padding:4px 8px" inputmode="numeric"> 次　<button class="btn" id="t7chk">檢查</button></div>';
+      const bar = $("t7bar"), q = $("t7q"), art = $("t7art");
+      let cur = 0;
+      const render = () => {
+        const word = q.value.trim();
+        if (!word) { art.textContent = ARTICLE; $("t7n").textContent = ""; return; }
+        const parts = ARTICLE.split(word);
+        art.innerHTML = parts.map(esc).join(`<mark>${esc(word)}</mark>`);
+        const marks = art.querySelectorAll("mark");
+        $("t7n").textContent = marks.length ? `第 ${cur % marks.length + 1} 個，共 ${marks.length} 個` : "找不到";
+        if (marks.length) {
+          const m = marks[cur % marks.length];
+          m.classList.add("cur");
+          art.scrollTop = m.offsetTop - 40;
+        }
+        if (word === "恐龍" && ctx.isDone(0)) ctx.step(1);
+      };
+      art.textContent = ARTICLE;
+      q.addEventListener("input", () => { cur = 0; render(); });
+      q.addEventListener("keydown", (e) => {
+        if (e.key === "Enter") { cur++; render(); }
+        if (e.key === "Escape") { bar.hidden = true; q.value = ""; render(); }
+      });
+      $("t7x").onclick = () => { bar.hidden = true; q.value = ""; render(); };
+      const check = () => {
+        if (Number($("t7ans").value.trim()) !== ARTICLE_COUNT) { ctx.msg("數字不對喔，用搜尋列再數一次。", "warn"); return; }
+        if (!ctx.isDone(1)) { ctx.msg("答對了！不過要先用 Ctrl + F 搜尋「恐龍」才算完成喔。", "warn"); return; }
+        ctx.step(2);
+      };
+      $("t7chk").onclick = check;
+      $("t7ans").addEventListener("keydown", (e) => { if (e.key === "Enter") check(); });
+      return {
+        combo(c) {
+          if (c.sig !== "Ctrl+KeyF") return false;
+          bar.hidden = false; q.focus(); q.select();
+          ctx.step(0);
+          return true;
+        },
+      };
+    } },
+
+  { id: 7, title: "截圖貼上", tags: ["shot", "paste"],
+    intro: "先截圖，再貼上。",
+    steps: [{ t: "按 {shot}，畫面變暗後，用滑鼠框選下面的「截我！」卡片（藍色外框要整個框進去）", sc: "shot" }, { t: "點一下下面的虛線框，按 {paste} 貼上截圖", sc: "paste" }],
+    build(ctx) {
+      ctx.ws.innerHTML = '<div class="snap-target">🦖<b>截我！</b><small>恐龍化石展・入場券</small></div>' +
+        '<div class="paste-zone" id="t8z" tabindex="0">點一下這裡，再按 Ctrl + V 貼上截圖</div>';
+      const zone = $("t8z");
+      const EMPTY = zone.innerHTML;
+      /* 顯示貼上的圖，滑鼠移上去時右上角出現 ✕，按了就刪掉 */
+      const showImg = (url) => {
+        zone.innerHTML = `<div class="snap-img"><img src="${url}" alt="你的截圖"><button class="del" title="刪除這張圖" aria-label="刪除這張圖">✕</button></div>`;
+        zone.querySelector(".del").onclick = (ev) => {
+          ev.stopPropagation();
+          URL.revokeObjectURL(url);
+          zone.innerHTML = EMPTY;
+          if (!TS.done.every(Boolean)) ctx.msg("");
+          zone.focus();
+        };
+      };
+      return {
+        combo(c) {
+          if (c.sig === "Shift+Win+KeyS") { ctx.step(0); ctx.msg("📸 框選好之後，回到這裡點虛線框，按 Ctrl + V。", "info"); }
+        },
+        paste(e) {
+          const items = [...(e.clipboardData ? e.clipboardData.items : [])];
+          const img = items.find((it) => it.type && it.type.startsWith("image/"));
+          if (!img) { ctx.msg("剪貼簿裡不是圖片喔，先按 Win + Shift + S 截圖。", "warn"); return; }
+          e.preventDefault();
+          const file = img.getAsFile();
+          showImg(URL.createObjectURL(file));
+          checkSnap(file).then((r) => {
+            if (!r.ok) { ctx.msg("❌ " + r.msg + " 請再截一次、再貼上。", "warn"); return; }
+            ctx.msg("");
+            ctx.step(0); ctx.step(1);     // 貼上正確的截圖，代表第 1 步也做到了
+          });
+        },
+      };
+    } },
+];
+
+let TS = null;
+function renderTaskList() {
+  $("taskList").innerHTML = TASKS.map((t, i) =>
+    `<button class="task-item${TS && TS.i === i ? " on" : ""}${P.tasks.includes(t.id) ? " done" : ""}" data-i="${i}"><span class="tn">${P.tasks.includes(t.id) ? "✓" : i + 1}</span>${t.title}<span class="mark">${P.tasks.includes(t.id) ? "✓ 完成" : ""}</span></button>`).join("");
+  $("taskList").querySelectorAll(".task-item").forEach((b) => b.onclick = () => loadTask(+b.dataset.i));
+}
+function renderTaskSteps() {
+  const T = TASKS[TS.i];
+  const curK = TS.done.indexOf(false);
+  $("tSteps").innerHTML = T.steps.map((st, k) =>
+    `<li class="${TS.done[k] ? "done" : k === curK ? "cur" : ""}"><span class="ck">${TS.done[k] ? "✓" : k + 1}</span><span>${fill(st.t)}</span></li>`).join("");
+  const next = T.steps[curK];
+  if (next && next.sc) setTarget(SC_BY[next.sc]); else clearTarget();
+}
+function taskMsg(html, cls) {
+  $("tMsg").className = "task-msg" + (html ? " " + (cls || "info") : "");
+  $("tMsg").innerHTML = html;
+}
+function loadTask(i) {
+  const T = TASKS[i];
+  TS = { i, done: T.steps.map(() => false), hooks: {} };
+  $("tNum").textContent = `任務 ${i + 1} / ${TASKS.length}`;
+  $("tTitle").textContent = T.title;
+  $("tTags").innerHTML = T.tags.map((id) => { const s = SC_BY[id]; return `<span class="tag">${s.icon} ${s.name} ${scCombo(s)}</span>`; }).join("");
+  $("tIntro").textContent = T.intro;
+  $("tNext").textContent = i === TASKS.length - 1 ? "回到第 1 個任務 ▶" : "下一個任務 ▶";
+  taskMsg("");
+  const ctx = {
+    ws: $("tWs"),
+    isDone: (k) => TS.done[k],
+    msg: taskMsg,
+    step(k) {
+      if (TS.done[k]) return;
+      TS.done[k] = true;
+      sfx("ok");
+      renderTaskSteps();
+      if (TS.done.every(Boolean)) finishTask();
+    },
+  };
+  $("tWs").innerHTML = "";
+  TS.hooks = T.build(ctx) || {};
+  renderTaskSteps();
+  renderTaskList();
+}
+function finishTask() {
+  const T = TASKS[TS.i];
+  const first = !P.tasks.includes(T.id);
+  if (first) { P.tasks.push(T.id); P.tasks.sort((a, b) => a - b); }
+  const allDone = TASKS.every((t) => P.tasks.includes(t.id));
+  if (first && allDone) uploadStage("第 3 關");      // 7 個任務剛好全部完成，上傳一次
+  const ts = TS;    // 已經切到別的任務就不顯示
+  setTimeout(() => TS === ts && taskMsg(`🎉 任務完成！${allDone ? "所有情境任務都完成了，你是組合鍵達人！" : "按「下一個任務」繼續。"}`, "ok"), 60);
+  renderStars();      // 更新頁首的任務數，並重畫左邊清單
+  scheduleSync();
+}
+$("tReset").onclick = () => loadTask(TS.i);
+$("tNext").onclick = () => loadTask((TS.i + 1) % TASKS.length);
+
+const scenarioMode = {
+  enter() {
+    if (!TS) { const k = TASKS.findIndex((t) => !P.tasks.includes(t.id)); loadTask(k < 0 ? 0 : k); }
+    else { renderTaskList(); renderTaskSteps(); }
+  },
+  onCombo(c) {
+    if (TS && TS.hooks.combo && TS.hooks.combo(c)) return;
+    if (c.sig === "Ctrl+KeyS") toast("💾 （練習用）已儲存");
+    if (c.sig === "Ctrl+KeyF") toast("🔍 第 6 個任務「找恐龍」才會用到搜尋喔");
+  },
+};
+
+/* ================= 模式切換 ================= */
+const MODES = { learn: drillMode, practice: drillMode, scenario: scenarioMode, challenge: challengeMode };
+const KB_SUB = {
+  scenario: "情境任務請用實體鍵盤操作，下一步要按的鍵會亮黃色。",
+  challenge: "你按的鍵會在這裡亮起來，答錯時會顯示正確的鍵。",
+};
+function setMode(m) {
+  if (mode && MODES[mode].leave) MODES[mode].leave();
+  mode = m;
+  document.querySelectorAll(".tab").forEach((t) => t.classList.toggle("on", t.dataset.mode === m));
+  const drill = m === "learn" || m === "practice";      // 認識、練習共用同一個畫面
+  document.querySelectorAll(".mode").forEach((s) => s.classList.toggle("on", s.id === "m-" + (drill ? "learn" : m)));
+  (drill ? $("ldKbSlot") : $("kbWrap")).appendChild($("kb"));   // 認識、練習時鍵盤放在右側卡片裡
+  $("kbWrap").style.display = drill ? "none" : "";
+  if (!drill) setKbHidden(!!kbHidden[m]);
+  latched.clear(); renderLatched(); clearTarget();
+  $("kbSub").textContent = KB_SUB[m] || "";
+  $("kbRead").innerHTML = "";
+  MODES[m].enter();
+  renderStars();
+}
+document.querySelectorAll(".tab").forEach((t) => t.onclick = () => setMode(t.dataset.mode));
+$("soundBtn").onclick = () => { soundOn = !soundOn; $("soundBtn").textContent = soundOn ? "🔊" : "🔇"; };
+/* 下方畫面鍵盤：情境任務預設隱藏，挑戰預設顯示；學生按過按鈕後，各模式記住自己的選擇 */
+const kbHidden = { scenario: true, challenge: false };
+function setKbHidden(hide) {
+  $("kbWrap").classList.toggle("collapsed", hide);
+  $("kbToggle").textContent = hide ? "顯示鍵盤" : "隱藏鍵盤";
+}
+$("kbToggle").onclick = () => {
+  kbHidden[mode] = !$("kbWrap").classList.contains("collapsed");
+  setKbHidden(kbHidden[mode]);
+};
+
+buildKeyboard();
+initAccount();
+setMode("learn");
+updateFocusTip();
+setInterval(updateFocusTip, 1500);
+</script>
+</body>
+</html>
